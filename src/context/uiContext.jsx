@@ -1,10 +1,21 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+// src/context/uiContext.jsx
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 const UIContext = createContext(null);
 
 export const UIProvider = ({ children }) => {
   const [favorites, setFavorites] = useState(() => {
-    try { return JSON.parse(localStorage.getItem("favorites") || "[]"); } catch { return []; }
+    try {
+      return JSON.parse(localStorage.getItem("favorites") || "[]");
+    } catch {
+      return [];
+    }
   });
 
   useEffect(() => {
@@ -12,10 +23,19 @@ export const UIProvider = ({ children }) => {
   }, [favorites]);
 
   const toggleFavorite = (id) => {
-    setFavorites((prev) => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
+    setFavorites((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+    );
   };
 
-  const value = useMemo(() => ({ favorites, toggleFavorite }), [favorites]);
+  const value = useMemo(
+    () => ({
+      favorites,
+      toggleFavorite,
+    }),
+    [favorites]
+  );
+
   return <UIContext.Provider value={value}>{children}</UIContext.Provider>;
 };
 

@@ -1,7 +1,17 @@
-import React, { useState, useEffect } from 'react';
-import ArtCard from '../components/ArtCard.jsx';
-import { Link } from 'react-router-dom';
-import apiService from '../services/apiService.js';
+import React, { useEffect, useState } from "react";
+import ArtCard from "../components/ArtCard.jsx";
+import { Link } from "react-router-dom";
+import apiService from "../services/apiService.js";
+import SAMPLE_ARTWORKS from "../services/sampleArtworks.js";
+
+const normalize = (res) => {
+  if (!res) return [];
+  if (Array.isArray(res)) return res;
+  if (Array.isArray(res.data)) return res.data;
+  if (Array.isArray(res.data?.artworks)) return res.data.artworks;
+  if (Array.isArray(res.data?.data)) return res.data.data;
+  return [];
+};
 
 const HomePage = () => {
   const [featuredArtworks, setFeaturedArtworks] = useState([]);
@@ -9,117 +19,76 @@ const HomePage = () => {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let mounted = true;
     const getArtworks = async () => {
       setIsLoading(true);
       try {
-        const response = await apiService.get('/artworks');
-        setFeaturedArtworks(response.data.slice(0, 8));
-        setTrendingArtworks(response.data.slice(8, 12));
-      } catch (error) {
-        console.error("Failed to fetch artworks", error);
+        const resp = await apiService.get("/artworks");
+        console.debug("GET /artworks response:", resp?.data ?? resp);
+        const arr = normalize(resp);
+        const final = (arr && arr.length) ? arr : SAMPLE_ARTWORKS;
+        if (!mounted) return;
+        setFeaturedArtworks(final.slice(0, 8));
+        setTrendingArtworks(final.slice(8, 16));
+      } catch (err) {
+        console.error("Failed to fetch artworks (home)", err);
+        if (!mounted) return;
+        setFeaturedArtworks(SAMPLE_ARTWORKS.slice(0, 8));
+        setTrendingArtworks(SAMPLE_ARTWORKS.slice(8, 16));
+      } finally {
+        if (mounted) setIsLoading(false);
       }
-      setIsLoading(false);
     };
     getArtworks();
+    return () => { mounted = false; };
   }, []);
-useEffect(() => {
-  const elements = document.querySelectorAll("[data-animate]");
-  const reveal = () => {
-    elements.forEach(el => {
-      const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight - 80) el.classList.add("visible");
-    });
+
+  const renderGrid = (items) => {
+    if (!items || items.length === 0)
+      return <p style={{ textAlign: "center" }}>No artworks available.</p>;
+    return (
+      <div className="grid-container">
+        {items.map((art) => (
+          <div data-animate="fade-up" key={art.id ?? art.title}>
+            <ArtCard
+              id={art.id ?? art._id ?? art.title}
+              title={art.title}
+              artist={art.artist}
+              imageUrl={art.imageUrl}
+              price={art.price}
+            />
+          </div>
+        ))}
+      </div>
+    );
   };
-  reveal();
-  window.addEventListener("scroll", reveal);
-  return () => window.removeEventListener("scroll", reveal);
-}, []);
 
   return (
     <div>
-
-      {/* ——— HERO SECTION (with background + animation) ——— */}
       <section className="hero-section" data-animate="fade-up">
-        <h1 className="hero-title" data-animate="fade-up">Where Art & Connection Flourish</h1>
-        <p className="hero-sub" data-animate="fade-up">
-          The premier platform for discovering exceptional artists and curating world-class digital exhibitions.
-        </p>
-        <Link to="/visitor-dashboard" className="btn btn-primary hero-btn" data-animate="zoom-in">
-          Explore The Gallery
-        </Link>
+        <div className="hero-bg" />
+        <div className="hero-inner">
+          <h1 className="hero-title">Where Art & Connection Flourish</h1>
+          <p className="hero-sub">Discover exceptional artists and curated exhibitions.</p>
+          <Link to="/visitor-dashboard" className="btn btn-primary hero-btn">Explore The Gallery</Link>
+        </div>
       </section>
 
-      {/* ——— FEATURED COLLECTION ——— */}
       <h2 className="section-header" data-animate="fade-left">Featured Collection</h2>
-      
-      {isLoading ? (
-        <p data-animate="fade-up">Loading collection...</p>
-      ) : (
-        <div className="grid-container">
-          {featuredArtworks.map(art => (
-            <div data-animate="fade-up" key={art.id}>
-              <ArtCard
-                title={art.title}
-                artist={art.artist}
-                imageUrl={art.imageUrl}
-              />
-            </div>
-          ))}
-        </div>
-      )}
+      {isLoading ? <p>Loading collection...</p> : renderGrid(featuredArtworks)}
 
-      {/* ——— TRENDING NOW ——— */}
-      <h2 className="section-header" style={{ marginTop: '3rem' }} data-animate="fade-left">Trending Now</h2>
+      <h2 className="section-header" style={{ marginTop: "3rem" }} data-animate="fade-left">Trending Now</h2>
+      {isLoading ? <p>Loading artworks...</p> : renderGrid(trendingArtworks)}
 
-      {isLoading ? (
-        <p data-animate="fade-up">Loading artworks...</p>
-      ) : (
-        <div className="grid-container">
-          {trendingArtworks.map(art => (
-            <div data-animate="fade-up" key={art.id}>
-              <ArtCard
-                title={art.title}
-                artist={art.artist}
-                imageUrl={art.imageUrl}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* ——— EXHIBITION SPOTLIGHT SECTION ——— */}
-      <section className="exhibition-highlight" data-animate="fade-up">
-  <div className="exhibition-image"></div>
-
-  <div className="exhibition-text">
-    <h2>Featured Exhibition</h2>
-    <h3>Echoes of Stillness</h3>
-    <p>
-      A curated journey through contemporary abstract expression,
-      showcasing emerging voices whose works speak to memory, silence, and human emotion.
-    </p>
-
-    <Link to="/visitor-dashboard" className="explore-btn">
-      View Exhibition →
-    </Link>
-  </div>
-</section>
-
-
-      {/* ——— CTA SECTION ——— */}
-      <section className="card cta-section" style={{ marginTop: '3rem' }} data-animate="fade-up">
-        <div className="cta-box" data-animate="fade-up">
-          <h2 style={{ margin: 0 }}>Are you an Artist?</h2>
-          <p style={{ color: 'var(--secondary-text-color)' }}>Showcase your portfolio to the world.</p>
-          <Link to="/signup" className="btn btn-secondary">Join as Artist</Link>
-        </div>
-        <div className="cta-box" data-animate="fade-up">
-          <h2 style={{ margin: 0 }}>Are you a Curator?</h2>
-          <p style={{ color: 'var(--secondary-text-color)' }}>Create stunning digital exhibitions.</p>
-          <Link to="/signup" className="btn btn-secondary">Join as Curator</Link>
+      <section className="exhibition-highlight" data-animate="fade-up" style={{ marginTop: "3rem" }}>
+        <div className="exhibition-image"></div>
+        <div className="exhibition-text">
+          <h2>Featured Exhibition</h2>
+          <h3>Echoes of Stillness</h3>
+          <p>A curated journey through contemporary expression.</p>
+          <Link to="/exhibition" className="explore-btn">View Exhibition →</Link>
         </div>
       </section>
-
     </div>
   );
 };

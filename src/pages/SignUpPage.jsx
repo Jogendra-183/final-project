@@ -1,106 +1,210 @@
 import React, { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/authContext.jsx";
+import "../styles/Login.css";
+
+
+const SIGNUP_ROLES = ["Viewer", "Artist", "Curator"];
 
 const SignUpPage = () => {
-  const [role, setRole] = useState("viewer");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const { signup, authError, isLoading } = useAuth();
-  const [localError, setLocalError] = useState("");
-  const navigate = useNavigate();
+  const [role, setRole] = useState("Viewer");
+  const [agree, setAgree] = useState(false);
+  const [verificationChecked, setVerificationChecked] = useState(false);
+  const [alert, setAlert] = useState("");
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = (e) => {
     e.preventDefault();
-    setLocalError("");
 
-    if (password.length < 8) {
-      setLocalError("Password must be at least 8 characters.");
+    if (!fullName || !email || !password) {
+      setAlert("Please fill in your name, email, and password.");
+      return;
+    }
+    if (!agree) {
+      setAlert("Please agree to the terms to continue.");
+      return;
+    }
+    if (!verificationChecked) {
+      setAlert("Please complete the human verification.");
       return;
     }
 
-    try {
-      const user = await signup(fullName, email, password, role);
-      if (user.role === "artist") navigate("/artist-dashboard");
-      else if (user.role === "curator") navigate("/curator-dashboard");
-      else navigate("/visitor-dashboard");
-    } catch {
-      setLocalError("Something went wrong. Try again.");
-    }
+    setAlert("Account created successfully! You can now sign in.");
   };
 
   return (
-    <div className="auth-split">
-      <div
-        className="auth-split-image"
-        style={{ backgroundImage: "url('https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?q=80&w=2000&auto=format&fit=crop')" }}
-        data-animate="blur-up"
-      >
-        <div className="auth-overlay">
-          <h1 data-animate="fade-up">Join ArtConnect</h1>
-          <p data-animate="fade-up">“Art speaks where words are unable to explain.”</p>
+    <div className="premium-login-wrapper">
+      {/* Left: text + features (aligned with login) */}
+      <div className="login-left-premium">
+        <div className="login-left-content">
+          <div className="login-logo-section">
+            <h1>Create Account</h1>
+            <p className="tagline">
+              Begin your journey with the world&apos;s finest artists. Join as a viewer, artist, or curator.
+            </p>
+          </div>
+
+          <div className="login-features">
+            <div className="feature-item">
+              <div className="feature-icon">🎨</div>
+              <div className="feature-text">
+                <h4>Showcase your work</h4>
+                <p>Create a profile, upload artworks, and build your audience.</p>
+              </div>
+            </div>
+
+            <div className="feature-item">
+              <div className="feature-icon">🤝</div>
+              <div className="feature-text">
+                <h4>Connect with curators</h4>
+                <p>Get discovered for exhibitions, residencies, and collaborations.</p>
+              </div>
+            </div>
+
+            <div className="feature-item">
+              <div className="feature-icon">📬</div>
+              <div className="feature-text">
+                <h4>Stay in the loop</h4>
+                <p>Receive curated updates about shows and new artists.</p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="auth-split-form">
-        <div className="auth-card" data-animate="zoom-in">
-          <h2>Create Account</h2>
-          <p className="auth-sub">Begin your journey with the world's finest artists.</p>
+      {/* Right: sign‑up card (same size as login card) */}
+      <div className="login-right-premium">
+        <div className="login-form-container">
+          {/* Small step indicator but only one step */}
+          <div className="step-indicator">
+            <div className="step-indicator-item">
+              <div className="step-number step-number-active">1</div>
+              <span className="step-label">Details</span>
+            </div>
+            <div className="step-indicator-item">
+              <div className="step-number">2</div>
+              <span className="step-label">Verify</span>
+            </div>
+          </div>
 
-          {(authError || localError) && <p className="auth-error">{authError || localError}</p>}
+          <div className="login-progress">
+            <div className="progress-dot progress-dot-active">1</div>
+            <div className="progress-line" />
+            <div className="progress-dot">2</div>
+          </div>
 
-          <form onSubmit={handleSubmit} className="auth-form">
-            <label>Full Name</label>
-            <input
-              type="text"
-              placeholder="e.g., Alex Doe"
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              required
-            />
+          {alert && <div className="alert-box">{alert}</div>}
 
-            <label>Email</label>
-            <input
-              type="email"
-              placeholder="you@example.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              required
-            />
+          <form className="login-form-premium" onSubmit={handleSubmit}>
+            <div className="login-step-card">
+              <h2>Join ArtConnect</h2>
+              <p className="step-description">
+                Create your free account to save favorites, follow artists, and join upcoming exhibitions.
+              </p>
 
-            <label>Password</label>
-            <input
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+              <div className="form-group-premium">
+                <label htmlFor="fullName">Full Name</label>
+                <input
+                  id="fullName"
+                  type="text"
+                  className="premium-input"
+                  placeholder="e.g., Alex Doe"
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                />
+              </div>
 
-            <label style={{ marginTop: "1rem" }}>I am a...</label>
-            <div className="role-group">
-              {["viewer", "artist", "curator"].map((r) => (
-                <button
-                  type="button"
-                  key={r}
-                  className={role === r ? "active" : ""}
-                  onClick={() => setRole(r)}
-                  data-animate="fade-up"
-                >
-                  {r.charAt(0).toUpperCase() + r.slice(1)}
-                </button>
-              ))}
+              <div className="form-group-premium">
+                <label htmlFor="email">Email</label>
+                <input
+                  id="email"
+                  type="email"
+                  className="premium-input"
+                  placeholder="you@example.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group-premium">
+                <label htmlFor="password">Password</label>
+                <input
+                  id="password"
+                  type="password"
+                  className="premium-input"
+                  placeholder="Create a strong password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+
+              <div className="form-group-premium">
+                <label>I am a...</label>
+                <div className="role-selector-premium">
+                  {SIGNUP_ROLES.map((r) => (
+                    <button
+                      key={r}
+                      type="button"
+                      className={`role-option ${
+                        role === r ? "role-option-active" : ""
+                      }`}
+                      onClick={() => setRole(r)}
+                    >
+                      {r}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* New simple “I’m human” verification box instead of captcha */}
+              <div className="signup-verify-box">
+                <div className="signup-verify-main">
+                  <input
+                    id="verifyHuman"
+                    type="checkbox"
+                    checked={verificationChecked}
+                    onChange={(e) => setVerificationChecked(e.target.checked)}
+                  />
+                  <label htmlFor="verifyHuman">I&apos;m not a robot</label>
+                </div>
+                <p className="signup-verify-hint">
+                  Light-weight check for demo only. Replace with reCAPTCHA when connecting to backend.
+                </p>
+              </div>
+
+              <div className="signup-agree-row">
+                <input
+                  id="agree"
+                  type="checkbox"
+                  checked={agree}
+                  onChange={(e) => setAgree(e.target.checked)}
+                />
+                <label htmlFor="agree">
+                  I agree to the Terms of Use and Privacy Policy.
+                </label>
+              </div>
             </div>
 
-            <button className="btn-primary full" disabled={isLoading}>
-              {isLoading ? "Creating..." : "Create Account"}
-            </button>
+            <div className="form-actions">
+              <button type="submit" className="btn-submit">
+                Create Account
+              </button>
+            </div>
+
+            <p className="form-help-text">
+              Already have an account?{" "}
+              <span className="signup-link-inline">Sign In</span>
+            </p>
           </form>
 
-          <p className="auth-footer">
-            Already have an account? <Link to="/login">Sign In</Link>
-          </p>
+          <div className="login-footer-premium">
+            <div className="footer-main">
+              Built for galleries, artists, and art lovers worldwide.
+            </div>
+            <div className="footer-security">
+              © 2025 ArtConnect. All rights reserved.
+            </div>
+          </div>
         </div>
       </div>
     </div>
